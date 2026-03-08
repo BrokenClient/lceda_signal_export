@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="zh-Hans">
+	<head>
+		<title>信号连接</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<style>
+			:root {
+				--bg: #f5f1e8;
+				--panel: rgba(255, 252, 246, 0.92);
+				--ink: #20201d;
+				--muted: #6b675f;
+				--line: rgba(32, 32, 29, 0.12);
+				--accent: #b4462f;
+				--accent-2: #1f6a5f;
+				--code-bg: rgba(27, 29, 31, 0.96);
+				--code-fg: #edf1f2;
+				--ok-bg: rgba(45, 148, 104, 0.16);
+				--ok-fg: #156a4a;
+				--warn-bg: rgba(207, 155, 31, 0.22);
+				--warn-fg: #8b6308;
+			}
+
+			* { box-sizing: border-box; }
+
+			body {
+				margin: 0;
+				min-height: 100vh;
+				font-family: "Iosevka Fixed", "Sarasa Mono SC", "JetBrains Mono", monospace;
+				color: var(--ink);
+				background:
+					radial-gradient(circle at top left, rgba(180, 70, 47, 0.18), transparent 32%),
+					radial-gradient(circle at bottom right, rgba(31, 106, 95, 0.16), transparent 28%),
+					linear-gradient(135deg, #efe7d8 0%, #f6f2ea 48%, #ece4d6 100%);
+			}
+
+			.main { padding: 24px; }
+			.panel {
+				max-width: 1240px;
+				margin: 0 auto;
+				background: var(--panel);
+				backdrop-filter: blur(10px);
+				border: 1px solid var(--line);
+				border-radius: 20px;
+				box-shadow: 0 18px 50px rgba(40, 34, 26, 0.12);
+				overflow: hidden;
+			}
+			.header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 16px;
+				padding: 18px 20px;
+				border-bottom: 1px solid var(--line);
+				background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.35));
+			}
+			.title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; }
+			.actions {
+				display: flex;
+				gap: 10px;
+				flex-wrap: wrap;
+				align-items: center;
+			}
+			.segment {
+				display: inline-flex;
+				padding: 4px;
+				gap: 4px;
+				background: rgba(32, 32, 29, 0.06);
+				border-radius: 999px;
+			}
+			button {
+				border: 0;
+				border-radius: 999px;
+				padding: 10px 16px;
+				font: inherit;
+				font-size: 13px;
+				cursor: pointer;
+				transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+			}
+			button:hover { transform: translateY(-1px); }
+			button.primary {
+				background: var(--accent);
+				color: #fff8f3;
+				box-shadow: 0 10px 24px rgba(180, 70, 47, 0.24);
+			}
+			button.secondary {
+				background: rgba(31, 106, 95, 0.12);
+				color: var(--accent-2);
+			}
+			button.ghost {
+				background: transparent;
+				color: var(--muted);
+				padding: 8px 14px;
+			}
+			button.ghost.active {
+				background: #fff;
+				color: var(--ink);
+				box-shadow: 0 6px 14px rgba(32, 32, 29, 0.08);
+			}
+			.content { padding: 18px; }
+			.surface { min-height: 560px; border-radius: 16px; overflow: auto; }
+			.hidden { display: none !important; }
+
+			.editor-shell {
+				position: relative;
+				min-height: 560px;
+				border-radius: 16px;
+				background: var(--code-bg);
+				box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+				overflow: hidden;
+			}
+			.editor-toolbar {
+				position: absolute;
+				top: 14px;
+				right: 14px;
+				z-index: 2;
+				display: flex;
+				gap: 8px;
+			}
+			.editor {
+				width: 100%;
+				min-height: 560px;
+				padding: 56px 20px 20px;
+				border: 0;
+				outline: 0;
+				resize: none;
+				background: transparent;
+				color: var(--code-fg);
+				font: inherit;
+				font-size: 13px;
+				line-height: 1.6;
+				white-space: pre;
+				tab-size: 2;
+			}
+			.editor::selection { background: rgba(180, 70, 47, 0.38); }
+
+			.config {
+				padding: 24px;
+				background: rgba(255, 255, 255, 0.72);
+				display: grid;
+				gap: 20px;
+			}
+			.card {
+				padding: 18px;
+				border: 1px solid var(--line);
+				border-radius: 16px;
+				background: rgba(255, 255, 255, 0.62);
+			}
+			.card h2 { margin: 0 0 10px; font-size: 16px; }
+			.card p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+			textarea.config-input {
+				width: 100%;
+				min-height: 160px;
+				padding: 12px 14px;
+				border-radius: 14px;
+				border: 1px solid var(--line);
+				background: rgba(255, 255, 255, 0.85);
+				font: inherit;
+				font-size: 13px;
+				resize: vertical;
+			}
+			.inline-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+			.badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+			.badge { padding: 6px 10px; border-radius: 999px; font-size: 12px; }
+			.badge.match { background: var(--ok-bg); color: var(--ok-fg); }
+			.badge.unmatched { background: var(--warn-bg); color: var(--warn-fg); }
+			.badge.empty { background: rgba(31, 106, 95, 0.12); color: var(--accent-2); }
+			.shortcut { font-size: 12px; color: var(--muted); }
+			.style-row { display: grid; gap: 10px; margin-bottom: 14px; }
+			.style-label { font-size: 13px; color: var(--muted); }
+			@media (max-width: 720px) {
+				.main { padding: 12px; }
+				.header { align-items: flex-start; flex-direction: column; }
+				.surface, .editor-shell, .editor { min-height: 420px; }
+			}
+		</style>
+	</head>
+	<body>
+		<main class="main">
+			<section class="panel">
+				<header class="header">
+					<h1 id="pageTitle" class="title">信号连接</h1>
+					<div class="actions">
+						<div class="segment">
+							<button id="resultPageButton" class="ghost active" type="button">信号连接</button>
+							<button id="configPageButton" class="ghost" type="button">忽略网络</button>
+						</div>
+					</div>
+				</header>
+				<div class="content">
+					<section id="resultPage" class="surface">
+						<div class="editor-shell">
+							<div class="editor-toolbar">
+								<div class="segment">
+									<button id="listStyleButton" class="ghost active" type="button">列表</button>
+									<button id="tableStyleButton" class="ghost" type="button">表格</button>
+								</div>
+								<button id="copyButton" class="primary" type="button">复制</button>
+							</div>
+							<textarea id="sourceEditor" class="editor" spellcheck="false">暂无信号连接结果。</textarea>
+						</div>
+					</section>
+					<section id="configPage" class="surface config hidden">
+						<div class="card">
+							<h2>忽略网络</h2>
+							<p>在这里填写需要忽略的网络名。支持逗号、空格或换行分隔。保存后会立即作用到结果页面。</p>
+							<div class="style-row">
+								<div class="style-label">输出样式</div>
+								<div class="segment">
+									<button id="configListStyleButton" class="ghost active" type="button">列表</button>
+									<button id="configTableStyleButton" class="ghost" type="button">表格</button>
+								</div>
+							</div>
+							<div id="ignoredBadges" class="badges"></div>
+							<textarea id="ignoredNetsInput" class="config-input" placeholder=""></textarea>
+							<p class="shortcut">在输入框中按 `Ctrl+S` 或 `Cmd+S` 可直接保存。</p>
+							<div class="inline-actions">
+								<button id="clearIgnoreButton" class="secondary" type="button">清空</button>
+								<button id="saveConfigButton" class="primary" type="button">保存配置</button>
+							</div>
+						</div>
+					</section>
+				</div>
+			</section>
+		</main>
+		<script>
+			const GROUPS_KEY = 'signal-export-result-groups';
+			const CONFIG_KEY = 'signal-export-ignore-config';
+
+			const pageTitle = document.getElementById('pageTitle');
+			const sourceEditor = document.getElementById('sourceEditor');
+			const copyButton = document.getElementById('copyButton');
+			const resultPageButton = document.getElementById('resultPageButton');
+			const configPageButton = document.getElementById('configPageButton');
+			const resultPage = document.getElementById('resultPage');
+			const configPage = document.getElementById('configPage');
+			const ignoredNetsInput = document.getElementById('ignoredNetsInput');
+			const saveConfigButton = document.getElementById('saveConfigButton');
+			const clearIgnoreButton = document.getElementById('clearIgnoreButton');
+			const ignoredBadges = document.getElementById('ignoredBadges');
+			const listStyleButton = document.getElementById('listStyleButton');
+			const tableStyleButton = document.getElementById('tableStyleButton');
+			const configListStyleButton = document.getElementById('configListStyleButton');
+			const configTableStyleButton = document.getElementById('configTableStyleButton');
+
+			function normalizeNetName(netName) {
+				return (netName || '').trim().toUpperCase();
+			}
+
+			function parseIgnoreText(text) {
+				return text
+					.split(/[\s,]+/)
+					.map(item => normalizeNetName(item))
+					.filter(Boolean);
+			}
+
+			function uniq(items) {
+				return [...new Set(items)];
+			}
+
+			function readGroups() {
+				try {
+					const raw = localStorage.getItem(GROUPS_KEY);
+					return raw ? JSON.parse(raw) : [];
+				}
+				catch {
+					return [];
+				}
+			}
+
+			function readConfig() {
+				try {
+					const raw = localStorage.getItem(CONFIG_KEY);
+					const parsed = raw ? JSON.parse(raw) : null;
+					return {
+						ignoredNets: Array.isArray(parsed?.ignoredNets) ? parsed.ignoredNets.map(normalizeNetName).filter(Boolean) : [],
+						outputStyle: parsed?.outputStyle === 'table' ? 'table' : 'list',
+					};
+				}
+				catch {
+					return { ignoredNets: [], outputStyle: 'list' };
+				}
+			}
+
+			function writeConfig(config) {
+				localStorage.setItem(CONFIG_KEY, JSON.stringify({
+					ignoredNets: uniq((config.ignoredNets || []).map(normalizeNetName).filter(Boolean)),
+					outputStyle: config.outputStyle === 'table' ? 'table' : 'list',
+				}));
+			}
+
+			function formatAttachment(attachment) {
+				const value = attachment.value ? `${attachment.value} ` : '';
+				return `  --- ${attachment.by} ${value}-> ${attachment.terminal}`.replace(/\s+/g, ' ').replace(' ---', '  ---');
+			}
+
+			function formatPinLabel(pinName, pinNumber) {
+				if (pinName && pinNumber)
+					return `${pinName} [${pinNumber}]`;
+				if (pinName)
+					return pinName;
+				if (pinNumber)
+					return `[${pinNumber}]`;
+				return '<未知引脚>';
+			}
+
+			function formatGroupsAsList(groups) {
+				if (!groups.length)
+					return '';
+
+				return groups.map((group) => {
+					const lines = [
+						`<${group.netName}>`,
+						...group.members.map(member => `- ${member.componentName}:${formatPinLabel(member.pinName, member.pinNumber)}`),
+					];
+
+					if (group.attachments && group.attachments.length)
+						lines.push(...group.attachments.map(formatAttachment));
+
+					return lines.join('\n');
+				}).join('\n\n');
+			}
+
+			function collectColumns(groups) {
+				const columns = [];
+				const seen = new Set();
+				for (const group of groups) {
+					for (const member of group.members) {
+						if (!seen.has(member.componentName)) {
+							seen.add(member.componentName);
+							columns.push(member.componentName);
+						}
+					}
+				}
+				return columns;
+			}
+
+			function getColumnWidths(rows) {
+				const widths = [];
+				for (const row of rows) {
+					row.forEach((cell, index) => {
+						const minWidth = 3;
+						widths[index] = Math.max(widths[index] || minWidth, cell.length, minWidth);
+					});
+				}
+				return widths;
+			}
+
+			function formatAlignedRow(row, widths) {
+				return `| ${row.map((cell, index) => cell.padEnd(widths[index], ' ')).join(' | ')} |`;
+			}
+
+			function formatGroupsAsTable(groups) {
+				if (!groups.length)
+					return '';
+
+				const columns = collectColumns(groups);
+				const header = ['id', 'net', ...columns];
+				const rows = groups.map((group, index) => {
+					const memberMap = new Map();
+					for (const member of group.members) {
+						const items = memberMap.get(member.componentName) || [];
+						items.push(formatPinLabel(member.pinName, member.pinNumber));
+						memberMap.set(member.componentName, items);
+					}
+					return [
+						String(index),
+						group.netName,
+						...columns.map(column => (memberMap.get(column) || []).join(' / ')),
+					];
+				});
+				const widths = getColumnWidths([header, ...rows]);
+				const separator = widths.map(width => '-'.repeat(width));
+
+				return [
+					formatAlignedRow(header, widths),
+					formatAlignedRow(separator, widths),
+					...rows.map(row => formatAlignedRow(row, widths)),
+				].join('\n');
+			}
+
+			function formatGroups(groups, outputStyle) {
+				return outputStyle === 'table' ? formatGroupsAsTable(groups) : formatGroupsAsList(groups);
+			}
+
+			function syncStyleButtons(outputStyle) {
+				const isTable = outputStyle === 'table';
+				listStyleButton.classList.toggle('active', !isTable);
+				tableStyleButton.classList.toggle('active', isTable);
+				configListStyleButton.classList.toggle('active', !isTable);
+				configTableStyleButton.classList.toggle('active', isTable);
+			}
+
+			function setOutputStyle(outputStyle) {
+				const config = readConfig();
+				writeConfig({
+					ignoredNets: config.ignoredNets,
+					outputStyle,
+				});
+				syncStyleButtons(outputStyle);
+				render();
+			}
+
+			function setPage(page) {
+				const showResult = page === 'result';
+				resultPage.classList.toggle('hidden', !showResult);
+				configPage.classList.toggle('hidden', showResult);
+				resultPageButton.classList.toggle('active', showResult);
+				configPageButton.classList.toggle('active', !showResult);
+				pageTitle.textContent = showResult ? '信号连接' : '忽略网络';
+			}
+
+			function getIgnoredSet() {
+				const config = readConfig();
+				return new Set(config.ignoredNets.map(normalizeNetName).filter(Boolean));
+			}
+
+			function getAvailableNetNames() {
+				return new Set(readGroups().map(group => normalizeNetName(group.netName)).filter(Boolean));
+			}
+
+			function filterGroups(groups) {
+				const ignored = getIgnoredSet();
+				return groups.filter(group => !ignored.has(normalizeNetName(group.netName)));
+			}
+
+			function renderConfigPreview() {
+				const specified = uniq(parseIgnoreText(ignoredNetsInput.value));
+				const available = getAvailableNetNames();
+				ignoredBadges.innerHTML = '';
+
+				if (!specified.length) {
+					ignoredBadges.innerHTML = '<span class="badge empty">暂无忽略网络</span>';
+					return;
+				}
+
+				for (const netName of specified) {
+					const badge = document.createElement('span');
+					badge.className = `badge ${available.has(netName) ? 'match' : 'unmatched'}`;
+					badge.textContent = netName;
+					ignoredBadges.appendChild(badge);
+				}
+			}
+
+			function renderConfig() {
+				const config = readConfig();
+				ignoredNetsInput.value = config.ignoredNets.sort().join('\n');
+				syncStyleButtons(config.outputStyle);
+				renderConfigPreview();
+			}
+
+			function saveConfig() {
+				const current = readConfig();
+				writeConfig({
+					ignoredNets: parseIgnoreText(ignoredNetsInput.value),
+					outputStyle: current.outputStyle,
+				});
+				render();
+				renderConfig();
+			}
+
+			function render() {
+				const groups = readGroups();
+				const filteredGroups = filterGroups(groups);
+				const config = readConfig();
+				const content = formatGroups(filteredGroups, config.outputStyle);
+				sourceEditor.value = content || (groups.length ? '当前所有网络都已被过滤。' : '暂无信号连接结果。');
+				syncStyleButtons(config.outputStyle);
+			}
+
+			copyButton.addEventListener('click', async () => {
+				const content = sourceEditor.value;
+				if (!content)
+					return;
+
+				try {
+					await navigator.clipboard.writeText(content);
+					copyButton.textContent = '已复制';
+					setTimeout(() => { copyButton.textContent = '复制'; }, 1200);
+				}
+				catch {
+					copyButton.textContent = '复制失败';
+					setTimeout(() => { copyButton.textContent = '复制'; }, 1200);
+				}
+			});
+
+			sourceEditor.addEventListener('keydown', (event) => {
+				if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+					event.preventDefault();
+					sourceEditor.select();
+				}
+			});
+
+			ignoredNetsInput.addEventListener('input', renderConfigPreview);
+			ignoredNetsInput.addEventListener('keydown', (event) => {
+				if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+					event.preventDefault();
+					saveConfig();
+				}
+			});
+
+			listStyleButton.addEventListener('click', () => setOutputStyle('list'));
+			tableStyleButton.addEventListener('click', () => setOutputStyle('table'));
+			configListStyleButton.addEventListener('click', () => setOutputStyle('list'));
+			configTableStyleButton.addEventListener('click', () => setOutputStyle('table'));
+			resultPageButton.addEventListener('click', () => setPage('result'));
+			configPageButton.addEventListener('click', () => setPage('config'));
+			saveConfigButton.addEventListener('click', saveConfig);
+			clearIgnoreButton.addEventListener('click', () => {
+				const config = readConfig();
+				writeConfig({ ignoredNets: [], outputStyle: config.outputStyle });
+				render();
+				renderConfig();
+			});
+			window.addEventListener('storage', () => {
+				render();
+				renderConfig();
+			});
+
+			setPage('result');
+			render();
+			renderConfig();
+		</script>
+	</body>
+</html>

@@ -1,0 +1,10 @@
+{
+	"About": "About",
+	"EasyEDA extension SDK v": "EasyEDA extension SDK v${1}",
+	"dialog.export.title": "Signal Export",
+	"dialog.export.selectAtLeastTwo": "Please select at least 2 regular schematic components first.",
+	"dialog.export.netlistUnavailable": "Unable to export the JLCEDA_PRO netlist, so signal connections cannot be analyzed.",
+	"dialog.export.noConnections": "No shared-net connections were found between the selected components.",
+	"dialog.export.failed": "Export connections failed: ${1}",
+	"iframe.signalConnections": "Signal Connections"
+}

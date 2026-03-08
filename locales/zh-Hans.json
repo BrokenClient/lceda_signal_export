@@ -1,0 +1,10 @@
+{
+	"About": "关于",
+	"EasyEDA extension SDK v": "嘉立创EDA 扩展 SDK v${1}",
+	"dialog.export.title": "信号连接导出",
+	"dialog.export.selectAtLeastTwo": "请先在原理图中至少选中 2 个普通器件。",
+	"dialog.export.netlistUnavailable": "未能导出 JLCEDA_PRO 网表，无法分析连接关系。",
+	"dialog.export.noConnections": "未找到选中器件之间的同网连接。",
+	"dialog.export.failed": "导出连接失败：${1}",
+	"iframe.signalConnections": "信号连接"
+}

@@ -1,0 +1,50 @@
+{
+	"name": "signal-export",
+	"uuid": "4228440235ce42d4be61847fe772c69b",
+	"displayName": "信号连接导出",
+	"description": "用于在嘉立创EDA / EasyEDA 专业版中导出选中原理图器件之间的信号连接关系。",
+	"version": "1.0.0",
+	"publisher": "BrokenClient",
+	"engines": {
+		"eda": "^3.0.0"
+	},
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "github",
+		"url": "https://github.com/BrokenClient/lceda_signal_export"
+	},
+	"categories": "Schematic",
+	"keywords": [
+		"signal",
+		"信号",
+		"netlist",
+		"网表",
+		"连接",
+		"connections"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "https://github.com/BrokenClient/lceda_signal_export",
+	"bugs": "https://github.com/BrokenClient/lceda_signal_export/issues",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"home": [],
+		"sch": [
+			{
+				"id": "Signal Export",
+				"title": "信号连接导出",
+				"menuItems": [
+					{
+						"id": "Export Connections",
+						"title": "导出连接",
+						"registerFn": "runExportConnections"
+					}
+				]
+			}
+		],
+		"pcb": []
+	}
+}
